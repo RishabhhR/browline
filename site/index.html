@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Browline: clipboard history and more in your MacBook's notch</title>
+<meta name="description" content="Clipboard history, today's agenda, music, weather and a file shelf, in your MacBook's notch. Free and open source.">
+<meta name="theme-color" content="#f9b368">
+<link rel="canonical" href="https://browline.vercel.app/">
+<link rel="icon" href="/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Browline: your notch remembers what you copied">
+<meta property="og:description" content="Clipboard history, today's agenda, music, weather and a file shelf, in your MacBook's notch. Free and open source.">
+<meta property="og:url" content="https://browline.vercel.app/">
+<meta property="og:image" content="https://browline.vercel.app/og.png">
+<meta property="og:image:alt" content="The Browline clipboard open in a MacBook notch">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="14" rx="3"/><path d="M7.5 4a2.5 2 0 0 1 5 0v1.5h-5zM7.5 10h5M7.5 13.5h3"/></symbol>
+  <symbol id="i-weather" viewBox="0 0 20 20"><path d="M6 16.5a3.5 3.5 0 0 1-.4-7A4.8 4.8 0 0 1 15 10.600a3 3 0 0 1-.5 5.900z"/></symbol>
+  <symbol id="i-shelf" viewBox="0 0 20 20"><path d="M3 11l2.300-6a2 2 0 0 1 1.800-1h5.800a2 2 0 0 1 1.800 1L17 11v3a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 3 14zM3 11h4a3 3 0 0 0 6 0h4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 20 20"><path d="M4 5.500h12M4 10h12M4 14.500h7"/></symbol>
+  <symbol id="i-link" viewBox="0 0 20 20"><path d="M8.500 11.500a3 3 0 0 0 4.300 0l2.700-2.700a3 3 0 0 0-4.300-4.300l-1 1M11.500 8.500a3 3 0 0 0-4.300 0l-2.700 2.700a3 3 0 0 0 4.300 4.300l1-1"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 20 20"><path d="M7 3h6l-1 5 2.500 3h-9L8 8zM10 11v6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 20 20"><path d="M4 5.500h12M8 5.500v-2h4v2M5.500 5.500l.700 11h7.600l.700-11"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2.500"/><path d="M13 4.500A1.500 1.500 0 0 0 11.500 3h-6A2.500 2.500 0 0 0 3 5.500v6A1.500 1.500 0 0 0 4.500 13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="M4.500 10.500l3.500 3.500 7.500-8"/></symbol>
+  <symbol id="i-file" viewBox="0 0 20 20"><path d="M5 5a2 2 0 0 1 2-2h4.500L15 6.500V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM11 3v4h4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path class="solid" d="M6 3.500l10.500 6.500L6 16.500z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path class="solid" d="M5 4h3.500v12H5zM11.500 4H15v12h-3.500z"/></symbol>
+</svg>
+
+<section class="notch" id="notch" data-open="true" aria-label="Browline demo">
+  <button class="handle" id="handle" aria-expanded="true" aria-controls="panel">
+    <span class="sr">Open the demo notch</span>
+    <span class="wing left" aria-hidden="true"><i class="cover"></i><svg><use href="#i-clipboard"/></svg></span>
+    <span class="wing right" aria-hidden="true"><i class="bars"><b></b><b></b><b></b><b></b></i><svg class="ok"><use href="#i-check"/></svg></span>
+  </button>
+  <div class="panel" id="panel">
+    <div class="bar">
+      <div class="tabs" role="tablist" aria-label="Demo tabs">
+        <button role="tab" id="t-today" aria-controls="p-today" data-tab="today" title="Today"><svg><use href="#i-today"/></svg><span class="sr">Today</span></button>
+        <button role="tab" id="t-clipboard" aria-controls="p-clipboard" data-tab="clipboard" title="Clipboard"><svg><use href="#i-clipboard"/></svg><span class="sr">Clipboard</span></button>
+        <button role="tab" id="t-weather" aria-controls="p-weather" data-tab="weather" title="Weather"><svg><use href="#i-weather"/></svg><span class="sr">Weather</span></button>
+        <button role="tab" id="t-shelf" aria-controls="p-shelf" data-tab="shelf" title="Shelf"><svg><use href="#i-shelf"/></svg><span class="sr">Shelf</span></button>
+      </div>
+      <span class="status" id="status" role="status">Demo</span>
+    </div>
+
+    <div class="view today" role="tabpanel" id="p-today" aria-labelledby="t-today">
+      <div class="media">
+        <i class="cover big"></i>
+        <strong>Slow Sunday</strong><span class="dim">A made-up band</span>
+        <div class="track"><i id="track"></i></div>
+        <button class="icon" id="play" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+      </div>
+      <div class="agenda">
+        <div class="week" id="week" aria-hidden="true"></div>
+        <ul>
+          <li class="event"><i class="c-blue"></i><div>Design review<span class="dim">2:00 – 2:45 PM</span></div><span class="pill">Join</span></li>
+          <li class="event"><i class="c-violet"></i><div>Climbing<span class="dim">6:30 – 8:00 PM · Riverside Gym</span></div></li>
+          <li><label><input type="checkbox"> <span>Pay electricity bill</span></label></li>
+        </ul>
+      </div>
+      <div class="mini"><span class="dim">London</span><b>13°</b><span>Overcast</span><span class="dim">H 14°&ensp;L 10°</span></div>
+    </div>
+
+    <div class="view clipboard" role="tabpanel" id="p-clipboard" aria-labelledby="t-clipboard">
+      <div class="clips">
+        <input type="search" id="search" placeholder="Search clipboard" aria-label="Search the demo clipboard" autocomplete="off" spellcheck="false">
+        <ul id="clips"></ul>
+      </div>
+      <div class="preview">
+        <p id="preview"></p>
+        <div class="meta"><span><b id="source"></b><span class="dim" id="when"></span></span>
+          <button class="icon" id="pin" aria-label="Pin"><svg><use href="#i-pin"/></svg></button>
+          <button class="icon" id="delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>
+          <button class="icon" id="copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view weather" role="tabpanel" id="p-weather" aria-labelledby="t-weather">
+      <div class="now"><strong>London</strong><b>13°</b><strong>Overcast</strong><span class="dim">Feels like 12°<br>Humidity 88% · Wind 14 km/h<br>Air quality 35, good</span></div>
+      <div class="forecast"><ol id="hours"></ol><ol id="days"></ol></div>
+    </div>
+
+    <div class="view shelf" role="tabpanel" id="p-shelf" aria-labelledby="t-shelf">
+      <ul id="files"></ul>
+      <p class="dim" id="shelf-note">Drop a file here to try it. It stays in your browser and nothing is uploaded.</p>
+    </div>
+  </div>
+</section>
+
+<main>
+  <header class="hero">
+    <h1>Your notch remembers what you&nbsp;copied</h1>
+    <p class="lead">Browline lives in the notch of your MacBook and keeps your clipboard history there, along with today's agenda, music, weather and files. Move your pointer up and it opens.</p>
+    <div class="cta">
+      <a class="button" href="/download">Download for Mac</a>
+      <a href="https://github.com/RishabhhR/browline">View the code on GitHub</a>
+    </div>
+    <p class="needs">Free and open source. Needs Apple silicon and macOS 15.4 or later.</p>
+  </header>
+
+  <p class="nudge"><span>That's a working demo at the top of the page.</span> Copy any text you see here and watch it land in the notch.</p>
+
+  <section class="features" aria-label="Features">
+    <article>
+      <h2>Clipboard</h2>
+      <div>
+        <p>Everything you copy is kept and searchable: text, links, colours, images and files. Pin the things you paste every week.</p>
+        <p>Press <kbd>⌃</kbd><kbd>⌘</kbd><kbd>V</kbd> in any app, type a word or two, and hit <kbd>Return</kbd>.</p>
+        <button class="try" data-show="clipboard">Show me the clipboard</button>
+      </div>
+    </article>
+    <article>
+      <h2>Today</h2>
+      <div>
+        <p>Your events and reminders for the week, with a Join button on video calls. A quarter of an hour before something starts, a countdown appears beside the notch.</p>
+        <p>Music controls sit next to it and work with whatever is playing, including browser tabs.</p>
+        <button class="try" data-show="today">Show me today</button>
+      </div>
+    </article>
+    <article>
+      <h2>Weather</h2>
+      <div>
+        <p>The next few hours, the next six days, and the air quality outside. Use your location or pick a city.</p>
+        <button class="try" data-show="weather">Show me the weather</button>
+      </div>
+    </article>
+    <article>
+      <h2>Shelf</h2>
+      <div>
+        <p>Drag files onto the notch to park them while you switch apps. Drag them out where you need them, or AirDrop the lot.</p>
+        <button class="try" data-show="shelf">Show me the shelf</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="install" id="install">
+    <h2>Install it in a minute</h2>
+    <ol>
+      <li><h3>Drag it to Applications</h3><p>Open the file you downloaded and drag Browline across.</p></li>
+      <li><h3>Open it once</h3><p>macOS will say it can't check the app. That's expected: Browline hasn't been through Apple's paid notarisation.</p></li>
+      <li><h3>Click Open Anyway</h3><p>It's in System Settings, under Privacy &amp; Security, near the bottom. You do this once per version.</p></li>
+    </ol>
+    <a class="button light" href="/download">Download for Mac</a>
+  </section>
+
+  <section class="privacy">
+    <h2>What happens to the things you copy</h2>
+    <div>
+      <p>Clipboard history starts when you first open the app. It stays on your Mac, in a folder only your account can read, and it isn't encrypted. Unpinned items are removed after 30 days. You can turn it off or clear it in Settings.</p>
+      <p>Copies marked as secret, or made while a common password manager is in front, aren't saved.</p>
+      <p>For weather, your rough location or chosen city goes to Open-Meteo. There's no account, no analytics and no tracking, in the app or on this page.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Made by Rishabh Raj. <a href="https://github.com/RishabhhR/browline/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/RishabhhR/browline/issues">Report a problem</a>.</p>
+  <p>Inspired by <a href="https://theboring.name/">boring.notch</a>, and not affiliated with it. Weather by <a href="https://open-meteo.com">Open-Meteo</a>.</p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

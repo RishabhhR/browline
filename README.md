@@ -1,6 +1,8 @@
-# NotchDeck
+# Browline
 
-Your MacBook's notch, put to work: clipboard history, today's agenda, music, weather and a shelf for files.
+Your notch remembers what you copied. Clipboard history, today's agenda, music, weather and a shelf for files, in the notch of your MacBook.
+
+**[browline.vercel.app](https://browline.vercel.app)** has a demo you can try in the browser.
 
 ![The clipboard and weather tabs](docs/screenshot.png)
 
@@ -8,8 +10,8 @@ Your MacBook's notch, put to work: clipboard history, today's agenda, music, wea
 
 You need a Mac with Apple silicon and macOS 15.4 or later. On a Mac without a notch, it opens from the top centre of the screen.
 
-1. Download the `.dmg` from the [latest release](https://github.com/RishabhhR/notch-deck/releases/latest), open it, and drag NotchDeck to Applications.
-2. Open NotchDeck. macOS will say it can't check the app, because it isn't notarised by Apple.
+1. Download the `.dmg` from the [latest release](https://github.com/RishabhhR/browline/releases/latest), open it, and drag Browline to Applications.
+2. Open Browline. macOS will say it can't check the app, because it isn't notarised by Apple.
 3. Go to System Settings → Privacy & Security, scroll down, and click **Open Anyway**. You only do this once per version.
 
 ## Use
@@ -17,7 +19,7 @@ You need a Mac with Apple silicon and macOS 15.4 or later. On a Mac without a no
 - Move the pointer to the notch to open it. Move away, or press Esc, to close.
 - **⌃⌘V** opens your clipboard from anywhere. Type to search, ↑ ↓ to move, Return to copy, ⌘1–9 to pick, ⌘P to pin, ⌘⌫ to delete.
 - Drag files onto the notch to park them, then drag them out or AirDrop them.
-- The gear opens Settings, where you can open NotchDeck at login, choose calendars, or quit.
+- The gear opens Settings, where you can open Browline at login, choose calendars, or quit.
 
 Calendar, location and other permissions are only asked for when you turn on the feature that needs them.
 
@@ -43,3 +45,5 @@ Inspired by [boring.notch](https://theboring.name/). Not affiliated with it, and
 ## Licence
 
 [MIT](LICENSE)
+
+Browline was called NotchDeck in version 0.1.0.

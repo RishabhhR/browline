@@ -45,7 +45,7 @@ final class NotchController {
         panel.isReleasedWhenClosed = false
         panel.ignoresMouseEvents = true
         panel.appearance = NSAppearance(named: .darkAqua)
-        panel.title = "NotchDeck"
+        panel.title = "Browline"
         panel.contentView = FirstClickHostingView(rootView: NotchView(model: model))
         model.close = { [weak self] in self?.close() }
         place()
@@ -238,10 +238,10 @@ final class NotchController {
         return false
     }
 
-    // MARK: Test runs only (NOTCHDECK_PROFILE is set)
+    // MARK: Test runs only (BROWLINE_PROFILE is set)
 
-    /// notchdeck://test/snapshot/<file> draws the window to a PNG in the profile's folder. notchdeck://test/samples/on fills in made-up events.
-    /// notchdeck://test/key/<code>?command&text=<t> presses a key.
+    /// browline://test/snapshot/<file> draws the window to a PNG in the profile's folder. browline://test/samples/on fills in made-up events.
+    /// browline://test/key/<code>?command&text=<t> presses a key.
     func runTest(_ url: URL) {
         let parts = url.pathComponents.dropFirst()
         guard let verb = parts.first, let value = parts.dropFirst().first else { return }

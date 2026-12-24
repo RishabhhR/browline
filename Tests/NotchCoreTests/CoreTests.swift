@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct ClipboardStoreTests {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "notchdeck-test-\(UUID().uuidString)")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "browline-test-\(UUID().uuidString)")
 
     @Test func repeatMovesToTopAndKeepsPin() {
         let s = ClipboardStore(folder: folder)

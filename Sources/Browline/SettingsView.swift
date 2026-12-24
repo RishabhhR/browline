@@ -71,7 +71,7 @@ struct SettingsView: View {
                 }
                 Text("Google and other accounts appear once you add them in System Settings, Internet Accounts.").font(.caption).foregroundStyle(.secondary)
             }
-            Section { Button("Quit NotchDeck") { NSApp.terminate(nil) } }
+            Section { Button("Quit Browline") { NSApp.terminate(nil) } }
         }
         .formStyle(.grouped)
         .frame(width: 480, height: 620)

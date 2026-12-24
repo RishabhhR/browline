@@ -5,8 +5,8 @@ import NotchCore
 /// Watches the system clipboard and records what is copied.
 @MainActor
 final class ClipboardMonitor: ObservableObject {
-    /// Marks what NotchDeck itself puts on the clipboard, so it is not recorded again.
-    private static let ownType = NSPasteboard.PasteboardType("com.rishabhraj.notchdeck.item")
+    /// Marks what Browline itself puts on the clipboard, so it is not recorded again.
+    private static let ownType = NSPasteboard.PasteboardType("com.rishabhraj.browline.item")
 
     /// False when macOS will not let the app read the clipboard in the background.
     @Published private(set) var canRead = true

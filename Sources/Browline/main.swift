@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    /// notchdeck://today, /clipboard, /weather, /shelf, /settings, /close. For Shortcuts and scripts.
+    /// browline://today, /clipboard, /weather, /shelf, /settings, /close. For Shortcuts and scripts.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let host = urls.first?.host() else { return }
         if host == "test", Prefs.profile != nil, let url = urls.first { notch.runTest(url) ; return }
@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showSettings() {
         if settings == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: notch.model, prefs: prefs)))
-            w.title = "NotchDeck Settings"
+            w.title = "Browline Settings"
             w.styleMask = [.titled, .closable]
             w.setContentSize(NSSize(width: 480, height: 620))
             w.isReleasedWhenClosed = false

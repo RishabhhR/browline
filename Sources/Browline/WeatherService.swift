@@ -34,7 +34,7 @@ final class WeatherService: NSObject, ObservableObject, @preconcurrency CLLocati
         if prefs.useCurrentLocation {
             switch location.authorizationStatus {
             case .notDetermined: location.requestWhenInUseAuthorization()
-            case .denied, .restricted: problem = "Location is off for NotchDeck. Turn it on in System Settings, or choose a city."
+            case .denied, .restricted: problem = "Location is off for Browline. Turn it on in System Settings, or choose a city."
             default: location.requestLocation()
             }
         }

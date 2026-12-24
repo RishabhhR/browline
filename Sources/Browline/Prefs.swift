@@ -4,14 +4,14 @@ import NotchCore
 /// Everything the user can change, saved as it changes.
 @MainActor
 final class Prefs: ObservableObject {
-    /// NOTCHDECK_PROFILE keeps a test run away from the real settings and clipboard history.
-    static let profile = ProcessInfo.processInfo.environment["NOTCHDECK_PROFILE"]
+    /// BROWLINE_PROFILE keeps a test run away from the real settings and clipboard history.
+    static let profile = ProcessInfo.processInfo.environment["BROWLINE_PROFILE"]
     static let supportFolder = URL.applicationSupportDirectory
-        .appending(path: profile.map { "NotchDeck-\($0)" } ?? "NotchDeck", directoryHint: .isDirectory)
+        .appending(path: profile.map { "Browline-\($0)" } ?? "Browline", directoryHint: .isDirectory)
 
     struct Place: Codable, Equatable { var name: String; var latitude: Double; var longitude: Double }
 
-    private let d = profile.flatMap { UserDefaults(suiteName: "com.rishabhraj.notchdeck.\($0)") } ?? .standard
+    private let d = profile.flatMap { UserDefaults(suiteName: "com.rishabhraj.browline.\($0)") } ?? .standard
 
     @Published var openOnHover: Bool { didSet { d.set(openOnHover, forKey: "openOnHover") } }
     @Published var liveActivities: Bool { didSet { d.set(liveActivities, forKey: "liveActivities") } }
@@ -27,7 +27,19 @@ final class Prefs: ObservableObject {
     @Published var hiddenCalendars: Set<String> { didSet { d.set(Array(hiddenCalendars), forKey: "hiddenCalendars") } }
     @Published var shelf: [String] { didSet { d.set(shelf, forKey: "shelf") } }
 
+    /// Version 0.1.0 was called NotchDeck. Brings its clipboard history and settings along, once.
+    private static func adoptOldName(into d: UserDefaults) {
+        guard profile == nil, !d.bool(forKey: "adoptedOldName") else { return }
+        let old = URL.applicationSupportDirectory.appending(path: "NotchDeck", directoryHint: .isDirectory)
+        if !FileManager.default.fileExists(atPath: supportFolder.path) { try? FileManager.default.moveItem(at: old, to: supportFolder) }
+        for (key, value) in d.persistentDomain(forName: "com.rishabhraj.notchdeck") ?? [:] where d.persistentDomain(forName: "com.rishabhraj.browline")?[key] == nil {
+            d.set(value, forKey: key)
+        }
+        d.set(true, forKey: "adoptedOldName")
+    }
+
     init() {
+        Self.adoptOldName(into: d)
         d.register(defaults: ["openOnHover": true, "liveActivities": true, "hotKeyEnabled": true, "recordClipboard": true,
                               "maxClips": 200, "keepDays": 30, "excludedApps": ClipPrivacy.defaultExcludedApps])
         openOnHover = d.bool(forKey: "openOnHover")

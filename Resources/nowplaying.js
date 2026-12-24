@@ -1,5 +1,5 @@
 // Reads and controls the system "Now Playing" item (Chrome, Spotify, Music and so on).
-// macOS 15.4 and later answer only Apple-signed programs, so NotchDeck runs this through osascript.
+// macOS 15.4 and later answer only Apple-signed programs, so Browline runs this through osascript.
 //   watch        print one JSON line per second
 //   send N       2 play/pause, 4 next, 5 previous
 //   seek SECONDS
@@ -17,7 +17,7 @@ function run(argv) {
     return 'ok';
   }
   const out = $.NSFileHandle.fileHandleWithStandardOutput;
-  // The bridge leaks a little on each pass, so stop after a while. NotchDeck starts a new one.
+  // The bridge leaks a little on each pass, so stop after a while. Browline starts a new one.
   for (let i = 0; i < 1200; i++) {
     const line = $.NSString.alloc.initWithUTF8String(JSON.stringify(read()) + '\n');
     if (!out.writeDataError(line.dataUsingEncoding(4), null)) return;
