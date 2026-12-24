@@ -39,3 +39,7 @@ Calendar, location and other permissions are only asked for when you turn on the
 With Xcode installed, run `./scripts/build.sh --install`. See [PROJECT.md](PROJECT.md) for how it works.
 
 Inspired by [boring.notch](https://theboring.name/). Not affiliated with it, and none of its code is used. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+
+## Licence
+
+[MIT](LICENSE)

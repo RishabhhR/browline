@@ -52,3 +52,4 @@ Volume and brightness overlays, camera mirror, Bluetooth and charging alerts, lo
 
 - 2026-12-25: First version. Unit tests pass. Checked in the running app: all four tabs, live weather and air quality, Now Playing from Chrome, clipboard recording, secret filtering, keyboard control, helper exits after a crash. Hover with a real pointer confirmed by the owner. Fixed: a stale selection when the clipboard was opened while another tab was showing. Not checked: drag and drop, AirDrop, paste into another app, pause and skip, Spotify covers, real calendar data, current location.
 - 2026-12-25: 0.1.0 published on GitHub. The disk image was tested on this Mac with a fresh profile. Not tested on another Mac, on macOS 15 or 26, or without a notch.
+- 2026-12-25: Added the MIT licence.
