@@ -16,6 +16,7 @@ final class ClipboardMonitor: ObservableObject {
     private let board = NSPasteboard.general
     private var lastChange: Int
     private var timer: Timer?
+    private var readingImages = false
     var onRecorded: () -> Void = {}
 
     init(store: ClipboardStore, prefs: Prefs) {
@@ -30,6 +31,19 @@ final class ClipboardMonitor: ObservableObject {
         RunLoop.main.add(t, forMode: .common)
         timer = t
         refreshAccess()
+        readImages()
+    }
+
+    /// Reads the words in images that have not been read yet, one at a time.
+    func readImages() {
+        guard !readingImages else { return }
+        readingImages = true
+        Task {
+            while let next = store.items.first(where: { $0.kind == .image && $0.imageText == nil }), let url = store.imageURL(for: next) {
+                store.setImageText(next.id, await TextReader.read(url))
+            }
+            readingImages = false
+        }
     }
 
     func refreshAccess() {
@@ -45,7 +59,7 @@ final class ClipboardMonitor: ObservableObject {
         guard canRead, let types = board.types?.map(\.rawValue), !types.contains(Self.ownType.rawValue) else { return }
         let app = NSWorkspace.shared.frontmostApplication
         guard !ClipPrivacy.shouldIgnore(types: types, sourceBundleID: app?.bundleIdentifier, excludedApps: prefs.excludedApps) else { return }
-        if record(id: app?.bundleIdentifier, name: app?.localizedName) { onRecorded() }
+        if record(id: app?.bundleIdentifier, name: app?.localizedName) { onRecorded(); readImages() }
     }
 
     private func record(id: String?, name: String?) -> Bool {
@@ -67,7 +81,7 @@ final class ClipboardMonitor: ObservableObject {
 
     /// Puts a saved item back on the clipboard. Returns false if its file is gone.
     @discardableResult
-    func copy(_ item: ClipItem) -> Bool {
+    func copy(_ item: ClipItem, moveToTop: Bool = true) -> Bool {
         var objects: [NSPasteboardWriting] = []
         switch item.kind {
         case .text, .link, .color:
@@ -83,7 +97,7 @@ final class ClipboardMonitor: ObservableObject {
         board.addTypes([Self.ownType], owner: nil)
         board.setData(Data(), forType: Self.ownType)
         lastChange = board.changeCount
-        store.touch(item.id)
+        if moveToTop { store.touch(item.id) }
         return true
     }
 

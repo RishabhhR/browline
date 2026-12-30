@@ -2,6 +2,7 @@ import EventKit
 import NotchCore
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let model: NotchModel
@@ -11,11 +12,13 @@ struct SettingsView: View {
     @State private var loginProblem: String?
     @State private var confirmClear = false
     @State private var canPaste = ClipboardMonitor.canPaste
+    @ObservedObject private var agents: AgentService
 
     init(model: NotchModel, prefs: Prefs) {
         self.model = model
         self.prefs = prefs
         day = model.day
+        agents = model.agents
     }
 
     var body: some View {
@@ -25,7 +28,29 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, on in setLogin(on) }
                 if let loginProblem { Text(loginProblem).font(.caption).foregroundStyle(.red) }
                 Toggle("Open when the pointer touches the notch", isOn: $prefs.openOnHover)
-                Toggle("Show music, copies and upcoming events beside the notch", isOn: $prefs.liveActivities)
+                Toggle("Show music, copies, timers and upcoming events beside the notch", isOn: $prefs.liveActivities)
+                Toggle("Hide while an app is full screen on this display", isOn: $prefs.hideInFullScreen)
+            }
+            Section("Alerts") {
+                Toggle("Charging and low battery", isOn: $prefs.powerAlerts)
+                Toggle("Headphones and speakers connecting", isOn: $prefs.deviceAlerts)
+                Toggle("Notifications from other apps", isOn: $prefs.mirrorNotifications)
+                    .onChange(of: prefs.mirrorNotifications) { _, on in if on, !NotificationReader.allowed { ClipboardMonitor.askForPastePermission() } }
+                if prefs.mirrorNotifications, !canPaste { accessibilityHint }
+                Text("Browline reads each banner as macOS shows it. They are kept in memory until you quit, and never saved or sent.").font(.caption).foregroundStyle(.secondary)
+                AppList(title: "Never show notifications from", apps: $prefs.mutedApps)
+            }
+            Section("Coding agents") {
+                ForEach(AgentSession.Agent.allCases, id: \.self) { a in
+                    if AgentService.isInstalled(a) {
+                        Toggle("Show \(a.name)", isOn: Binding(get: { agents.connected.contains(a) }, set: { agents.setConnected(a, $0) }))
+                    }
+                }
+                if agents.connected.contains(.codex) { Text("Codex asks you to approve new hooks. Type /hooks in Codex and trust the ones from Browline.").font(.caption).foregroundStyle(.secondary) }
+                if let p = agents.problem { Text(p).font(.caption).foregroundStyle(.red) }
+                Toggle("Tell me when an agent finishes or needs me", isOn: $prefs.agentAlerts)
+                Text("Adds hooks to \(AgentSession.Agent.allCases.filter(AgentService.isInstalled).map { AgentService.hookFile($0).path(percentEncoded: false).replacing(URL.homeDirectory.path(percentEncoded: false), with: "~/") }.joined(separator: " and ")), and keeps a backup beside it. Browline stores the project folder's name and the status, never prompts or code.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Clipboard") {
                 Toggle("Keep a history of what I copy", isOn: $prefs.recordClipboard)
@@ -33,15 +58,13 @@ struct SettingsView: View {
                 Toggle("Paste straight into the app I'm using", isOn: $prefs.pasteDirectly)
                     .onChange(of: prefs.pasteDirectly) { _, on in if on, !ClipboardMonitor.canPaste { ClipboardMonitor.askForPastePermission() } }
                 if prefs.pasteDirectly, !canPaste {
-                    HStack {
-                        Text("Needs Accessibility permission.").font(.caption).foregroundStyle(.secondary)
-                        Button("Open System Settings") { SystemSettings.open("Privacy_Accessibility") }.controlSize(.small)
-                    }
+                    accessibilityHint
                 }
                 Picker("Keep at most", selection: $prefs.maxClips) { ForEach([50, 100, 200, 500, 1000], id: \.self) { Text("\($0) items").tag($0) } }
                 Picker("Remove after", selection: $prefs.keepDays) {
                     Text("1 day").tag(1); Text("7 days").tag(7); Text("30 days").tag(30); Text("Never").tag(0)
                 }
+                AppList(title: "Never record copies from", apps: $prefs.excludedApps)
                 Button("Clear history…", role: .destructive) { confirmClear = true }
                     .confirmationDialog("Clear clipboard history?", isPresented: $confirmClear) {
                         Button("Clear history", role: .destructive) { model.store.clearUnpinned() }
@@ -79,6 +102,14 @@ struct SettingsView: View {
             canPaste = ClipboardMonitor.canPaste
             launchAtLogin = SMAppService.mainApp.status == .enabled
             day.reload()
+            agents.checkConnections()
+        }
+    }
+
+    private var accessibilityHint: some View {
+        HStack {
+            Text("Needs Accessibility permission.").font(.caption).foregroundStyle(.secondary)
+            Button("Open System Settings") { SystemSettings.open("Privacy_Accessibility") }.controlSize(.small)
         }
     }
 
@@ -91,5 +122,42 @@ struct SettingsView: View {
             loginProblem = error.localizedDescription
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
+    }
+}
+
+/// Apps by bundle identifier. Ones that aren't on this Mac stay in the list but aren't shown.
+private struct AppList: View {
+    let title: String
+    @Binding var apps: [String]
+
+    var body: some View {
+        DisclosureGroup("\(title)…") {
+            ForEach(apps, id: \.self) { id in
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                    row(FileManager.default.displayName(atPath: url.path), id) { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable() }
+                } else if !id.contains(".") {
+                    row(id, id) { Image(systemName: "app") }
+                }
+            }
+            Button("Add an app…", action: add)
+        }
+    }
+
+    private func row(_ name: String, _ id: String, @ViewBuilder icon: () -> some View) -> some View {
+        HStack {
+            icon().frame(width: 18, height: 18)
+            Text(name)
+            Spacer()
+            Button("Remove") { apps.removeAll { $0 == id } }.controlSize(.small).accessibilityLabel("Remove \(name)")
+        }
+    }
+
+    private func add() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(filePath: "/Applications")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for id in panel.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !apps.contains(id) { apps.append(id) }
     }
 }

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Browline: clipboard history and more in your MacBook's notch</title>
-<meta name="description" content="Clipboard history, today's agenda, music, weather and a file shelf, in your MacBook's notch. Free and open source.">
+<meta name="description" content="Clipboard history, snippets, agenda, focus timer, alerts and coding agent status, in your MacBook's notch. Free and open source.">
 <meta name="theme-color" content="#f9b368">
 <link rel="canonical" href="https://browline.vercel.app/">
 <link rel="icon" href="/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Browline: your notch remembers what you copied">
-<meta property="og:description" content="Clipboard history, today's agenda, music, weather and a file shelf, in your MacBook's notch. Free and open source.">
+<meta property="og:description" content="Clipboard history, snippets, agenda, focus timer, alerts and coding agent status, in your MacBook's notch. Free and open source.">
 <meta property="og:url" content="https://browline.vercel.app/">
 <meta property="og:image" content="https://browline.vercel.app/og.png">
 <meta property="og:image:alt" content="The Browline clipboard open in a MacBook notch">
@@ -23,6 +23,10 @@
   <symbol id="i-clipboard" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="14" rx="3"/><path d="M7.5 4a2.5 2 0 0 1 5 0v1.5h-5zM7.5 10h5M7.5 13.5h3"/></symbol>
   <symbol id="i-weather" viewBox="0 0 20 20"><path d="M6 16.5a3.5 3.5 0 0 1-.4-7A4.8 4.8 0 0 1 15 10.600a3 3 0 0 1-.5 5.900z"/></symbol>
   <symbol id="i-shelf" viewBox="0 0 20 20"><path d="M3 11l2.300-6a2 2 0 0 1 1.800-1h5.800a2 2 0 0 1 1.800 1L17 11v3a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 3 14zM3 11h4a3 3 0 0 0 6 0h4"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.500"/><path d="M10 11V7.500M8 2.500h4"/></symbol>
+  <symbol id="i-updates" viewBox="0 0 20 20"><path d="M4 14.500c1.500-1.500 1.500-3 1.500-5.500a4.500 4.500 0 0 1 9 0c0 2.500 0 4 1.500 5.500zM8.500 17h3"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 20 20"><path d="M4.500 10h.01M10 10h.01M15.500 10h.01"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 20 20"><path d="M10 5.500v5.500M10 14.500h.01"/><circle cx="10" cy="10" r="7.500"/></symbol>
   <symbol id="i-text" viewBox="0 0 20 20"><path d="M4 5.500h12M4 10h12M4 14.500h7"/></symbol>
   <symbol id="i-link" viewBox="0 0 20 20"><path d="M8.500 11.500a3 3 0 0 0 4.300 0l2.700-2.700a3 3 0 0 0-4.300-4.300l-1 1M11.500 8.500a3 3 0 0 0-4.300 0l-2.700 2.700a3 3 0 0 0 4.300 4.300l1-1"/></symbol>
   <symbol id="i-pin" viewBox="0 0 20 20"><path d="M7 3h6l-1 5 2.500 3h-9L8 8zM10 11v6"/></symbol>
@@ -47,6 +51,8 @@
         <button role="tab" id="t-clipboard" aria-controls="p-clipboard" data-tab="clipboard" title="Clipboard"><svg><use href="#i-clipboard"/></svg><span class="sr">Clipboard</span></button>
         <button role="tab" id="t-weather" aria-controls="p-weather" data-tab="weather" title="Weather"><svg><use href="#i-weather"/></svg><span class="sr">Weather</span></button>
         <button role="tab" id="t-shelf" aria-controls="p-shelf" data-tab="shelf" title="Shelf"><svg><use href="#i-shelf"/></svg><span class="sr">Shelf</span></button>
+        <button role="tab" id="t-focus" aria-controls="p-focus" data-tab="focus" title="Focus"><svg><use href="#i-focus"/></svg><span class="sr">Focus</span></button>
+        <button role="tab" id="t-updates" aria-controls="p-updates" data-tab="updates" title="Updates"><svg><use href="#i-updates"/></svg><span class="sr">Updates</span></button>
       </div>
       <span class="status" id="status" role="status">Demo</span>
     </div>
@@ -93,13 +99,39 @@
       <ul id="files"></ul>
       <p class="dim" id="shelf-note">Drop a file here to try it. It stays in your browser and nothing is uploaded.</p>
     </div>
+
+    <div class="view focus" role="tabpanel" id="p-focus" aria-labelledby="t-focus">
+      <b class="dial" id="dial" role="timer">25:00</b>
+      <div>
+        <div class="lengths" id="lengths" role="group" aria-label="Length"></div>
+        <button class="go" id="go">Start</button>
+      </div>
+    </div>
+
+    <div class="view updates" role="tabpanel" id="p-updates" aria-labelledby="t-updates">
+      <div>
+        <h3>Coding agents</h3>
+        <ul>
+          <li><svg class="wait"><use href="#i-wait"/></svg><div>website<span class="dim">Codex · Needs you</span></div></li>
+          <li><svg><use href="#i-dots"/></svg><div>browline<span class="dim">Claude Code · Working</span></div></li>
+          <li><svg class="ok"><use href="#i-check"/></svg><div>notes-api<span class="dim">Claude Code · Finished</span></div></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Notifications</h3>
+        <ul>
+          <li><i class="app c-green"></i><div>Asha<span class="dim">Running ten minutes late, start without me</span></div></li>
+          <li><i class="app c-blue"></i><div>Invoice 4471<span class="dim">Due on Friday</span></div></li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
 <main>
   <header class="hero">
     <h1>Your notch remembers what you&nbsp;copied</h1>
-    <p class="lead">Browline lives in the notch of your MacBook and keeps your clipboard history there, along with today's agenda, music, weather and files. Move your pointer up and it opens.</p>
+    <p class="lead">Browline lives in the notch of your MacBook and keeps your clipboard history there, along with your agenda, music, weather, files and alerts. Move your pointer up and it opens.</p>
     <div class="cta">
       <a class="button" href="/download">Download for Mac</a>
       <a href="https://github.com/RishabhhR/browline">View the code on GitHub</a>
@@ -113,7 +145,8 @@
     <article>
       <h2>Clipboard</h2>
       <div>
-        <p>Everything you copy is kept and searchable: text, links, colours, images and files. Pin the things you paste every week.</p>
+        <p>Everything you copy is kept and searchable: text, links, colours, images and files. Screenshots too, by the words inside them.</p>
+        <p>Copy five things in a row, then paste them in order with <kbd>⌃</kbd><kbd>⌘</kbd><kbd>B</kbd>. Save the replies and addresses you use every week as snippets.</p>
         <p>Press <kbd>⌃</kbd><kbd>⌘</kbd><kbd>V</kbd> in any app, type a word or two, and hit <kbd>Return</kbd>.</p>
         <button class="try" data-show="clipboard">Show me the clipboard</button>
       </div>
@@ -122,8 +155,24 @@
       <h2>Today</h2>
       <div>
         <p>Your events and reminders for the week, with a Join button on video calls. A quarter of an hour before something starts, a countdown appears beside the notch.</p>
+        <p>Type “Call Sam tomorrow at 5pm” and it becomes a reminder with the right date.</p>
         <p>Music controls sit next to it and work with whatever is playing, including browser tabs.</p>
         <button class="try" data-show="today">Show me today</button>
+      </div>
+    </article>
+    <article>
+      <h2>Updates</h2>
+      <div>
+        <p>See when Claude Code or Codex is working, finished, or stuck waiting for your approval, without going back to check.</p>
+        <p>Headphones connecting, low battery and, if you allow it, notifications from your other apps drop down from the notch for a moment. When an app goes full screen, Browline gets out of the way.</p>
+        <button class="try" data-show="updates">Show me updates</button>
+      </div>
+    </article>
+    <article>
+      <h2>Focus</h2>
+      <div>
+        <p>Pick a length and start. The countdown sits beside the notch until time's up.</p>
+        <button class="try" data-show="focus">Show me the timer</button>
       </div>
     </article>
     <article>
@@ -156,7 +205,8 @@
     <h2>What happens to the things you copy</h2>
     <div>
       <p>Clipboard history starts when you first open the app. It stays on your Mac, in a folder only your account can read, and it isn't encrypted. Unpinned items are removed after 30 days. You can turn it off or clear it in Settings.</p>
-      <p>Copies marked as secret, or made while a common password manager is in front, aren't saved.</p>
+      <p>Copies marked as secret, or made while a common password manager is in front, aren't saved. You can add any app to that list. Words in images are read on your Mac.</p>
+      <p>Showing other apps' notifications is off until you turn it on. They're kept in memory and forgotten when you quit. For coding agents, Browline stores the project folder's name and the status, never prompts or code.</p>
       <p>For weather, your rough location or chosen city goes to Open-Meteo. There's no account, no analytics and no tracking, in the app or on this page.</p>
     </div>
   </section>

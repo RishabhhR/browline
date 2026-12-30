@@ -18,6 +18,17 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
     public var sourceName: String?
     public var date: Date
     public var pinned: Bool
+    /// Words found in an image. Nil until it has been read, empty when it has none.
+    public var imageText: String?
+    /// Set on saved snippets only.
+    public var name: String?
+
+    public static func snippet(name: String, text: String) -> ClipItem {
+        var s = ClipItem.text(text)
+        s.kind = .text
+        s.name = name
+        return s
+    }
 
     public static func text(_ string: String, sourceBundleID: String? = nil, sourceName: String? = nil, date: Date = .now) -> ClipItem {
         ClipItem(id: UUID(), kind: classify(string), text: string, paths: [], imageFile: nil,

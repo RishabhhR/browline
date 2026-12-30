@@ -31,15 +31,20 @@ struct NotchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let flat = !model.isOpen && model.activity == .none
-        let shape = NotchShape(flare: model.isOpen ? 12 : flat ? 0 : 5, radius: model.isOpen ? 24 : 9)
+        let flat = !model.isOpen && model.activity == .none && model.alert == nil
+        let shape = NotchShape(flare: model.isOpen ? 12 : flat ? 0 : 5, radius: model.isOpen ? 24 : model.alert != nil ? 20 : 9)
         ZStack(alignment: .top) {
             if model.isOpen {
-                OpenView(model: model, battery: model.battery)
+                OpenView(model: model, battery: model.battery, agents: model.agents, notifications: model.notifications)
                     .frame(width: NotchModel.openContent.width, height: model.geometry.notch.height + NotchModel.openContent.height)
                     .transition(.opacity.animation(.easeOut(duration: 0.16)))
+            } else if let alert = model.alert {
+                AlertView(alert: alert, act: model.act)
+                    .padding(.top, model.geometry.notch.height)
+                    .frame(width: model.size.width, height: model.size.height)
+                    .transition(.opacity.animation(.easeOut(duration: 0.16)))
             } else {
-                ClosedView(model: model, media: model.media, day: model.day)
+                ClosedView(model: model, media: model.media, day: model.day, focus: model.focus, agents: model.agents)
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
             }
         }
@@ -57,6 +62,8 @@ private struct ClosedView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var media: MediaService
     @ObservedObject var day: DayService
+    @ObservedObject var focus: FocusTimer
+    @ObservedObject var agents: AgentService
 
     var body: some View {
         let wing = NotchModel.wing(model.activity)
@@ -75,6 +82,10 @@ private struct ClosedView: View {
         case .none: EmptyView()
         case .copied: Image(systemName: "doc.on.clipboard.fill").foregroundStyle(.white.opacity(0.85))
         case .music: Artwork(image: media.artwork, size: 20)
+        case .queue: Image(systemName: "square.stack.3d.up.fill").foregroundStyle(.white.opacity(0.85))
+        case .focus: Image(systemName: focus.clock.isRunning ? "timer" : "pause.fill").foregroundStyle(.orange)
+        case .agentWaiting: Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
+        case .agentWorking: Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.85))
         case .event: Capsule().fill(Color(nsColor: day.next?.color ?? .white)).frame(width: 4, height: 14)
         }
     }
@@ -84,6 +95,10 @@ private struct ClosedView: View {
         case .none: EmptyView()
         case .copied: Image(systemName: "checkmark").foregroundStyle(.green)
         case .music: Equalizer().frame(width: 16, height: 12)
+        case .queue: Text("\(model.queue.count)").monospacedDigit()
+        case .focus: FocusCountdown(clock: focus.clock)
+        case .agentWaiting: Text("\(agents.waiting)").monospacedDigit().foregroundStyle(.orange)
+        case .agentWorking: Text("\(agents.working)").monospacedDigit()
         case .event:
             TimelineView(.periodic(from: .now, by: 10)) { t in
                 if let n = day.next { Text(Countdown.text(to: n.start, end: n.end, now: t.date)).monospacedDigit() }
@@ -92,9 +107,45 @@ private struct ClosedView: View {
     }
 }
 
+private struct AlertView: View {
+    let alert: NotchAlert, act: () -> Void
+
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 11) {
+                switch alert.icon {
+                case .symbol(let name, let color):
+                    Image(systemName: name).font(.system(size: 18, weight: .medium)).foregroundStyle(Color(nsColor: color)).frame(width: 30, height: 30)
+                case .app(let id): AppIcon(bundleID: id).frame(width: 30, height: 30)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(alert.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    if !alert.detail.isEmpty { Text(alert.detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7)).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(.white)
+    }
+}
+
+struct AppIcon: View {
+    let bundleID: String
+    var body: some View {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
+        } else {
+            Image(systemName: "app.badge").font(.system(size: 16)).foregroundStyle(.white.opacity(0.7))
+        }
+    }
+}
+
 private struct OpenView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var battery: Battery
+    @ObservedObject var agents: AgentService
+    @ObservedObject var notifications: NotificationReader
 
     var body: some View {
         VStack(spacing: 0) {
@@ -104,9 +155,12 @@ private struct OpenView: View {
                         Image(systemName: tab.symbol)
                             .symbolVariant(model.tab == tab ? .fill : .none)
                             .font(.system(size: 13, weight: .medium))
-                            .frame(width: 38, height: 24)
+                            .frame(width: 36, height: 24)
                             .background(.white.opacity(model.tab == tab ? 0.16 : 0), in: Capsule())
                             .foregroundStyle(.white.opacity(model.tab == tab ? 1 : 0.6))
+                            .overlay(alignment: .topTrailing) {
+                                if tab == .updates, agents.waiting > 0 || notifications.unread > 0 { Circle().fill(.orange).frame(width: 6, height: 6).offset(x: -7, y: 3) }
+                            }
                             .contentShape(Rectangle())
                     }
                     .help(tab.title).accessibilityLabel(tab.title)
@@ -134,6 +188,8 @@ private struct OpenView: View {
                 case .clipboard: ClipboardView(model: model, store: model.store, monitor: model.clipboard, prefs: model.prefs)
                 case .weather: WeatherView(weather: model.weather, prefs: model.prefs)
                 case .shelf: ShelfView(model: model, prefs: model.prefs)
+                case .focus: FocusView(focus: model.focus, prefs: model.prefs)
+                case .updates: UpdatesView(model: model, agents: agents, notifications: notifications, prefs: model.prefs)
                 }
             }
             .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 16)

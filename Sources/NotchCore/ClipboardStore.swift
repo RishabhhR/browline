@@ -7,6 +7,8 @@ public final class ClipboardStore: ObservableObject {
     public static let maxImageBytes = 20_000_000
 
     @Published public private(set) var items: [ClipItem] = []
+    /// Text kept by name. Never trimmed, expired or cleared with the history.
+    @Published public private(set) var snippets: [ClipItem] = []
     @Published public private(set) var saveError: String?
 
     public let folder: URL
@@ -15,6 +17,7 @@ public final class ClipboardStore: ObservableObject {
     public var keepDays: Int { didSet { pruneExpired() } }
 
     private var historyURL: URL { folder.appending(path: "history.json") }
+    private var snippetsURL: URL { folder.appending(path: "snippets.json") }
     private var imagesURL: URL { folder.appending(path: "images", directoryHint: .isDirectory) }
 
     public init(folder: URL, maxItems: Int = 200, keepDays: Int = 0) {
@@ -83,12 +86,40 @@ public final class ClipboardStore: ObservableObject {
     /// Pinned items first, then newest first. Every word of the query has to match.
     public func search(_ query: String) -> [ClipItem] {
         let words = query.split(whereSeparator: \.isWhitespace)
-        let hits = words.isEmpty ? items : items.filter { item in
+        let hits = Self.matches(items, words)
+        return hits.filter(\.pinned) + hits.filter { !$0.pinned }
+    }
+
+    public func searchSnippets(_ query: String) -> [ClipItem] {
+        Self.matches(snippets, query.split(whereSeparator: \.isWhitespace))
+            .sorted { ($0.name ?? "").localizedStandardCompare($1.name ?? "") == .orderedAscending }
+    }
+
+    private static func matches(_ items: [ClipItem], _ words: [Substring]) -> [ClipItem] {
+        words.isEmpty ? items : items.filter { item in
             words.allSatisfy { w in
-                item.text.localizedCaseInsensitiveContains(w) || (item.sourceName?.localizedCaseInsensitiveContains(w) ?? false)
+                [item.text, item.sourceName, item.imageText, item.name].contains { $0?.localizedCaseInsensitiveContains(w) ?? false }
             }
         }
-        return hits.filter(\.pinned) + hits.filter { !$0.pinned }
+    }
+
+    public func item(_ id: UUID) -> ClipItem? { items.first { $0.id == id } ?? snippets.first { $0.id == id } }
+
+    public func setImageText(_ id: UUID, _ text: String) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].imageText = String(text.prefix(20_000))
+        save()
+    }
+
+    /// Adds a snippet, or replaces the one with the same id.
+    public func saveSnippet(_ snippet: ClipItem) {
+        if let i = snippets.firstIndex(where: { $0.id == snippet.id }) { snippets[i] = snippet } else { snippets.append(snippet) }
+        write(snippets, to: snippetsURL)
+    }
+
+    public func deleteSnippet(_ id: UUID) {
+        snippets.removeAll { $0.id == id }
+        write(snippets, to: snippetsURL)
     }
 
     private func trim() {
@@ -109,19 +140,24 @@ public final class ClipboardStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: historyURL) else { return }
-        do {
-            items = try JSONDecoder().decode([ClipItem].self, from: data)
-        } catch {
-            // Keep the unreadable file instead of overwriting it on the next copy.
-            let aside = folder.appending(path: "history.unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: historyURL, to: aside)
-        }
+        items = read(historyURL)
+        snippets = read(snippetsURL)
     }
 
-    private func save() {
+    private func read(_ url: URL) -> [ClipItem] {
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        if let list = try? JSONDecoder().decode([ClipItem].self, from: data) { return list }
+        // Keep the unreadable file instead of overwriting it on the next save.
+        let name = url.deletingPathExtension().lastPathComponent
+        try? FileManager.default.moveItem(at: url, to: folder.appending(path: "\(name).unreadable-\(Int(Date.now.timeIntervalSince1970)).json"))
+        return []
+    }
+
+    private func save() { write(items, to: historyURL) }
+
+    private func write(_ list: [ClipItem], to url: URL) {
         do {
-            try writePrivately(JSONEncoder().encode(items), to: historyURL)
+            try writePrivately(JSONEncoder().encode(list), to: url)
             saveError = nil
         } catch { saveError = error.localizedDescription }
     }

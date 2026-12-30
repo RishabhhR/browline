@@ -1,6 +1,6 @@
 # Browline
 
-A native macOS app that turns the MacBook notch into a small dashboard: today's agenda and music, clipboard history, weather, and a file shelf.
+A native macOS app that turns the MacBook notch into a small dashboard: today's agenda and music, clipboard history and snippets, weather, a file shelf, a focus timer, alerts, and coding agent status.
 Inspired by [boring.notch](https://theboring.name/). That project is GPL-3.0, so nothing was copied from it; all code here is original and has no third-party dependencies.
 
 This file is the running log. Update it after each meaningful change.
@@ -9,9 +9,10 @@ This file is the running log. Update it after each meaningful change.
 
 - Move the pointer to the notch to open it. Move away, or press Esc, to close.
 - ⌃⌘V opens the clipboard from anywhere. Type to search, ↑ ↓ to move, Return to copy, ⌘1–9 to pick, ⌘P to pin, ⌘⌫ to delete.
+- Clipboard: ⌘Return queues a clip, ⌃⌘B pastes the next one (the shortcut is only taken while something is queued), ⌘N makes a snippet.
 - Drag a file onto the notch to put it on the shelf.
 - The gear opens Settings. Opening Browline again from Applications does too. Quit is at the bottom of Settings.
-- Links for Shortcuts and scripts: `browline://today`, `clipboard`, `weather`, `shelf`, `settings`, `close`.
+- Links for Shortcuts and scripts: `browline://today`, `clipboard`, `weather`, `shelf`, `focus`, `updates`, `settings`, `close`.
 
 ## Build
 
@@ -30,9 +31,9 @@ For each release, update the version in `Resources/Info.plist` and the `/downloa
 
 ## Layout
 
-- `Sources/NotchCore`: logic with no interface. Clipboard store and secret filter, forecast parsing, meeting links, countdowns, notch geometry. Covered by `Tests/`.
+- `Sources/NotchCore`: logic with no interface. Clipboard store and secret filter, forecast parsing, meeting links, countdowns, notch geometry, focus clock, reminder dates, agent events and hook file editing. Covered by `Tests/`.
 - `Sources/Browline/NotchController.swift`: the window, hover, keyboard, and what shows beside the closed notch.
-- `Sources/Browline/*Service.swift`, `ClipboardMonitor.swift`: data sources. `*View.swift`: one per tab.
+- `Sources/Browline/*Service.swift`, `ClipboardMonitor.swift`: data sources. `Alerts.swift`: battery, headphones, focus timer, image text. `Agents.swift`: hooks and session status. `Notifications.swift`: other apps' banners. `*View.swift`: one per tab.
 - `Resources/nowplaying.js`: reads and controls Now Playing.
 
 ## Decisions
@@ -44,6 +45,10 @@ For each release, update the version in `Resources/Info.plist` and the `/downloa
 - **Calendar and reminders come from the Mac's own apps** (EventKit), so Google calendars need adding in System Settings, Internet Accounts.
 - **Two kinds of signature.** Local builds use the development certificate, so macOS permissions survive rebuilds. Downloads must go through `package.sh`, which signs without one, because that certificate carries personal details. It refuses to package if a certificate or a home folder path is found.
 - **Downloads are not notarised.** That needs a paid Apple Developer account. Until then people have to click Open Anyway.
+- **Agent status comes from the agents' own hooks.** Each hook runs a small script in Application Support, which runs `Browline --agent-event`, which writes one file per session. It takes about 50 ms, prints nothing (agents read hook output), and does nothing if Browline is gone. `HookFile` edits the settings file without changing its key order or numbers, and refuses a file it can't parse. Status only: approving from the notch was left out on purpose.
+- **Notifications are read from the banner on screen** once a second with the Accessibility permission. There is no public way to receive them.
+- **Full screen comes from a private macOS call** (`CGSCopyManagedDisplaySpaces`). Watching for the menu bar's window was tried first and is wrong on Macs that auto-hide the menu bar. If the call disappears, the notch just stays visible.
+- **Headphones are noticed through the sound system**, so there is no Bluetooth prompt. Mice and keyboards are not covered.
 - **The window ignores the mouse while closed**, so the menu bar beside the notch stays clickable.
 
 ## Testing without touching real data
@@ -52,11 +57,13 @@ For each release, update the version in `Resources/Info.plist` and the `/downloa
 
 ## Not built
 
-Volume and brightness overlays, camera mirror, Bluetooth and charging alerts, lock screen widgets.
+Volume and brightness overlays, camera mirror, lock screen widgets, cloud sync, approving agents from the notch.
 
 ## Log
 
 - 2026-12-25: Built 0.1.0 as **NotchDeck**. Hover with a real pointer confirmed by the owner. Fixed a stale selection when the clipboard was opened while another tab was showing.
 - 2026-12-25: 0.1.0 published on GitHub, MIT licence. The disk image was tested on this Mac with a fresh profile.
 - 2026-12-25: Renamed to **Browline** (0.2.0), because at least nine other notch apps are called NotchDeck. The app moves the old clipboard history and settings over on first launch. The local folder is still `notch-deck`. Added the website.
-- Still not checked: drag and drop, AirDrop, paste into another app, pause and skip, Spotify covers, real calendar data, current location. Not tried on another Mac, on macOS 15 or 26, or without a notch.
+- 2026-12-30: 0.3.0. Clipboard pack (text in images, ordered pasting, excluded apps, snippets), hiding in full screen, focus timer, typed reminders, battery and headphone alerts, other apps' notifications, Claude Code and Codex status.
+- 2026-12-30: Checked in 0.3.0: queue, snippets, image text, both shortcuts' handlers, timer, full screen on the notch display, headphone battery, a real notification banner, hook edits on a copy of real settings, and a real Claude Code run (its login had expired, so it was seen starting and failing, not finishing).
+- Still not checked: Codex end to end, a real charger or headphone connection, saving a typed reminder to the real Reminders app, pasting into another app, drag and drop, AirDrop, pause and skip, Spotify covers, real calendar data, current location. Not tried on another Mac, on macOS 15 or 26, or without a notch.

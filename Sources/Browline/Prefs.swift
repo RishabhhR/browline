@@ -21,6 +21,14 @@ final class Prefs: ObservableObject {
     @Published var keepDays: Int { didSet { d.set(keepDays, forKey: "keepDays") } }
     @Published var pasteDirectly: Bool { didSet { d.set(pasteDirectly, forKey: "pasteDirectly") } }
     @Published var excludedApps: [String] { didSet { d.set(excludedApps, forKey: "excludedApps") } }
+    @Published var hideInFullScreen: Bool { didSet { d.set(hideInFullScreen, forKey: "hideInFullScreen") } }
+    @Published var focusMinutes: Int { didSet { d.set(focusMinutes, forKey: "focusMinutes") } }
+    @Published var powerAlerts: Bool { didSet { d.set(powerAlerts, forKey: "powerAlerts") } }
+    @Published var deviceAlerts: Bool { didSet { d.set(deviceAlerts, forKey: "deviceAlerts") } }
+    @Published var agentAlerts: Bool { didSet { d.set(agentAlerts, forKey: "agentAlerts") } }
+    @Published var mirrorNotifications: Bool { didSet { d.set(mirrorNotifications, forKey: "mirrorNotifications") } }
+    /// Bundle identifiers, or names for apps that have none.
+    @Published var mutedApps: [String] { didSet { d.set(mutedApps, forKey: "mutedApps") } }
     @Published var fahrenheit: Bool { didSet { d.set(fahrenheit, forKey: "fahrenheit") } }
     @Published var useCurrentLocation: Bool { didSet { d.set(useCurrentLocation, forKey: "useCurrentLocation") } }
     @Published var place: Place? { didSet { d.set(try? JSONEncoder().encode(place), forKey: "place") } }
@@ -41,6 +49,7 @@ final class Prefs: ObservableObject {
     init() {
         Self.adoptOldName(into: d)
         d.register(defaults: ["openOnHover": true, "liveActivities": true, "hotKeyEnabled": true, "recordClipboard": true,
+                              "hideInFullScreen": true, "focusMinutes": 25, "powerAlerts": true, "deviceAlerts": true, "agentAlerts": true,
                               "maxClips": 200, "keepDays": 30, "excludedApps": ClipPrivacy.defaultExcludedApps])
         openOnHover = d.bool(forKey: "openOnHover")
         liveActivities = d.bool(forKey: "liveActivities")
@@ -50,6 +59,13 @@ final class Prefs: ObservableObject {
         keepDays = d.integer(forKey: "keepDays")
         pasteDirectly = d.bool(forKey: "pasteDirectly")
         excludedApps = d.stringArray(forKey: "excludedApps") ?? []
+        hideInFullScreen = d.bool(forKey: "hideInFullScreen")
+        focusMinutes = d.integer(forKey: "focusMinutes")
+        powerAlerts = d.bool(forKey: "powerAlerts")
+        deviceAlerts = d.bool(forKey: "deviceAlerts")
+        agentAlerts = d.bool(forKey: "agentAlerts")
+        mirrorNotifications = d.bool(forKey: "mirrorNotifications")
+        mutedApps = d.stringArray(forKey: "mutedApps") ?? []
         fahrenheit = d.bool(forKey: "fahrenheit")
         useCurrentLocation = d.bool(forKey: "useCurrentLocation")
         place = d.data(forKey: "place").flatMap { try? JSONDecoder().decode(Place.self, from: $0) }

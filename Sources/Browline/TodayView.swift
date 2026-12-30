@@ -8,7 +8,7 @@ struct TodayView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
             MediaCard(media: model.media).frame(width: 186)
-            AgendaView(day: model.day).frame(maxWidth: .infinity)
+            AgendaView(model: model, day: model.day).frame(maxWidth: .infinity)
             WeatherCard(weather: model.weather, prefs: model.prefs) { model.tab = .weather }.frame(width: 112)
         }
     }
@@ -67,6 +67,7 @@ private struct ProgressRow: View {
 }
 
 private struct AgendaView: View {
+    let model: NotchModel
     @ObservedObject var day: DayService
 
     private var days: [Date] {
@@ -95,6 +96,7 @@ private struct AgendaView: View {
                 }
             }
             content
+            if day.reminderAccess == .fullAccess { QuickAdd(model: model, day: day) }
         }
     }
 
@@ -130,6 +132,30 @@ private struct AgendaView: View {
                 }
             }
         }
+    }
+}
+
+private struct QuickAdd: View {
+    let model: NotchModel, day: DayService
+    @State private var text = ""
+    @State private var note: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("Add a reminder", text: $text, prompt: Text(""))
+            .textFieldStyle(.plain).font(.system(size: 12)).focused($focused)
+            .background(alignment: .leading) {
+                if text.isEmpty { Text(note ?? "Add a reminder, like “Call Sam at 5pm”").lineLimit(1).foregroundStyle(note == nil ? .white.opacity(0.55) : .green).accessibilityHidden(true) }
+            }
+            .padding(.horizontal, 9).frame(height: 24)
+            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            .onChange(of: focused) { _, on in model.typing = on }
+            .onChange(of: text) { _, new in if !new.isEmpty { note = nil } }
+            .onSubmit {
+                guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+                guard let due = day.add(text) else { NSSound.beep(); return }
+                text = ""; note = "Added for \(due)"
+            }
     }
 }
 

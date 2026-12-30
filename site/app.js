@@ -202,7 +202,36 @@ addEventListener('drop', (e) => {
   drawFiles();
 });
 
+// Focus: a real countdown
+let minutes = 25, ends = 0, ticking;
+const go = $('go'), dial = $('dial');
+const drawDial = () => {
+  const left = ends ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : minutes * 60;
+  dial.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  dial.style.setProperty('--left', ends ? left / (minutes * 60) : 1);
+  if (ends && !left) { stop(); say("Time's up"); }
+};
+function stop() { clearInterval(ticking); ends = 0; go.textContent = 'Start'; drawDial(); }
+go.addEventListener('click', () => {
+  if (ends) return stop();
+  ends = Date.now() + minutes * 60000;
+  go.textContent = 'Stop';
+  ticking = setInterval(drawDial, 250);
+  drawDial();
+});
+$('lengths').append(...[5, 15, 25, 45].map((m) => {
+  const b = make('button', `${m} min`);
+  b.setAttribute('aria-pressed', m === minutes);
+  b.addEventListener('click', () => {
+    minutes = m;
+    for (const x of $('lengths').children) x.setAttribute('aria-pressed', x === b);
+    stop();
+  });
+  return b;
+}));
+
 show('clipboard');
 draw();
 drawFiles();
+drawDial();
 if (scrollY > 90) setOpen(false);

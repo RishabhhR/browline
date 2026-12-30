@@ -112,6 +112,23 @@ final class DayService: ObservableObject {
         next = events[2]
     }
 
+    /// Adds a reminder from a line like "Call the bank tomorrow at 5pm". Returns when it is due, or nil if it wasn't saved.
+    func add(_ text: String) -> String? {
+        guard let q = QuickReminder(text, day: day) else { return nil }
+        if showingSamples { reminders.append(.init(id: UUID().uuidString, title: q.title, due: q.due, hasTime: q.hasTime, overdue: false)) }
+        else {
+            let r = EKReminder(eventStore: store)
+            r.title = q.title
+            r.calendar = store.defaultCalendarForNewReminders()
+            r.dueDateComponents = Calendar.current.dateComponents(q.hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day], from: q.due)
+            if q.hasTime { r.addAlarm(EKAlarm(absoluteDate: q.due)) }
+            do { try store.save(r, commit: true) } catch { return nil }
+            reload()
+        }
+        let date = Calendar.current.isDateInToday(q.due) ? "today" : q.due.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return q.hasTime ? "\(date), \(q.due.formatted(date: .omitted, time: .shortened))" : date
+    }
+
     func complete(_ reminder: Reminder) {
         guard let r = store.calendarItem(withIdentifier: reminder.id) as? EKReminder else { return }
         r.isCompleted = true
