@@ -48,6 +48,15 @@ public struct AgentSession: Codable, Equatable, Identifiable, Sendable {
         return .set(AgentSession(agent: agent, session: session, folder: String(folder.prefix(80)), state: state, date: now, host: host))
     }
 
+    /// Keeps the name a session started with: an agent reports the folder of each command, which moves around.
+    public func following(_ old: AgentSession?) -> AgentSession {
+        guard let old, old.id == id else { return self }
+        var s = self
+        if !old.folder.isEmpty { s.folder = old.folder }
+        s.host = host ?? old.host
+        return s
+    }
+
     /// Agents don't report being interrupted or killed, so an old "working" stops counting.
     public func isStale(now: Date = .now) -> Bool {
         now.timeIntervalSince(date) > (state == .working ? 30 * 60 : 4 * 3600)

@@ -110,13 +110,16 @@ final class AgentService: ObservableObject {
     static func record(_ name: String) {
         guard let agent = AgentSession.Agent(rawValue: name) else { return }
         let input = FileHandle.standardInput.readDataToEndOfFile()
-        let host = ProcessInfo.processInfo.environment["__CFBundleIdentifier"]
+        // ChatGPT doesn't pass this on to Codex.
+        let host = ProcessInfo.processInfo.environment["__CFBundleIdentifier"] ?? HostApp.bundleID()
         switch AgentSession.change(agent: agent, input: input, host: host) {
         case .ignore: break
         case .remove(let id): try? FileManager.default.removeItem(at: folder.appending(path: "\(id).json"))
         case .set(let s):
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            try? JSONEncoder().encode(s).write(to: folder.appending(path: "\(s.id).json"), options: .atomic)
+            let url = folder.appending(path: "\(s.id).json")
+            let old = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(AgentSession.self, from: $0) }
+            try? JSONEncoder().encode(s.following(old)).write(to: url, options: .atomic)
         }
     }
 }

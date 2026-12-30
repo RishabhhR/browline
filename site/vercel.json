@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/download", "destination": "https://github.com/RishabhhR/browline/releases/download/v0.3.1/Browline-0.3.1.dmg", "permanent": false }
+    { "source": "/download", "destination": "https://github.com/RishabhhR/browline/releases/download/v0.3.2/Browline-0.3.2.dmg", "permanent": false }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [

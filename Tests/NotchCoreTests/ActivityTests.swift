@@ -123,4 +123,17 @@ struct ClipboardPackTests {
         #expect(!(try String(contentsOf: url, encoding: .utf8)).contains("imageText"))
         #expect(ClipboardStore(folder: folder).items.count == 1)
     }
+
+    @Test func sessionKeepsItsFirstFolderAndApp() {
+        func s(_ folder: String, _ host: String?, id: String = "1") -> AgentSession { .init(agent: .codex, session: id, folder: folder, state: .working, date: .distantPast, host: host) }
+        #expect(s("api", nil).following(nil) == s("api", nil))
+        #expect(s("api", nil).following(s("site", "a.b")) == s("site", "a.b"))
+        #expect(s("api", "c.d").following(s("", "a.b")) == s("api", "c.d"))
+        #expect(s("api", nil).following(s("site", "a.b", id: "2")) == s("api", nil))
+    }
+
+    @Test func helperBelongsToItsOutermostApp() {
+        #expect(HostApp.appPath("/Applications/A.app/Contents/Resources/B.app/Contents/MacOS/b") == "/Applications/A.app")
+        #expect(HostApp.appPath("/bin/zsh") == nil); #expect(HostApp.appPath("") == nil)
+    }
 }
