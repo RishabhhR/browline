@@ -28,7 +28,7 @@ You need a Mac with Apple silicon and macOS 15.4 or later. On a Mac without a no
 
 ### Coding agents
 
-In Settings, turn on **Show Claude Code** or **Show Codex**. The Updates tab then lists each session as working, finished or needing you, and an alert drops down when one needs you. This adds hooks to `~/.claude/settings.json` or `~/.codex/hooks.json`, keeps a backup beside the file, and removes them when you turn it off. Codex also asks you to trust the hooks: type `/hooks` in Codex. Browline only shows the status. It can't approve anything.
+In Settings, turn on **Show Claude Code** or **Show Codex**. The Updates tab then lists each session as working, finished or needing you, and an alert drops down when one needs you. This adds hooks to `~/.claude/settings.json` or `~/.codex/hooks.json`, keeps a backup beside the file, and removes them when you turn it off. Codex ignores new hooks until you approve them: start `codex` in a terminal. It may ask whether you trust the folder first. The hooks question comes after that: choose **Trust all and continue**, or type `/hooks` to look at them first. Browline only shows the status. It can't approve anything.
 
 ### Notifications from other apps
 

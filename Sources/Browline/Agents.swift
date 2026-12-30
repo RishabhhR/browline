@@ -10,6 +10,8 @@ final class AgentService: ObservableObject {
     @Published private(set) var sessions: [AgentSession] = []
     @Published private(set) var connected: Set<AgentSession.Agent> = []
     @Published private(set) var problem: String?
+    /// Codex ignores hooks until they are approved and says nothing to Browline about it, so silence is the only sign.
+    @Published private(set) var heardFromCodex = Prefs.shared.bool(forKey: "heardFromCodex") { didSet { Prefs.shared.set(heardFromCodex, forKey: "heardFromCodex") } }
     var onChange: (AgentSession) -> Void = { _ in }
 
     private var watcher: DispatchSourceFileSystemObject?
@@ -36,6 +38,7 @@ final class AgentService: ObservableObject {
         guard new != sessions else { return }
         let old = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0.state) })
         sessions = new
+        if !heardFromCodex, new.contains(where: { $0.agent == .codex }) { heardFromCodex = true }
         for s in new where old[s.id] != s.state { onChange(s) }
     }
 
@@ -87,6 +90,7 @@ final class AgentService: ObservableObject {
             try Data(new.utf8).write(to: url, options: .atomic)
             try fm.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: url.path)
             problem = nil
+            if agent == .codex { heardFromCodex = false }
         } catch {
             problem = "Couldn't change \(url.path(percentEncoded: false)). Nothing was changed. The file may have an error in it."
         }

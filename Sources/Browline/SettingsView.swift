@@ -46,7 +46,10 @@ struct SettingsView: View {
                         Toggle("Show \(a.name)", isOn: Binding(get: { agents.connected.contains(a) }, set: { agents.setConnected(a, $0) }))
                     }
                 }
-                if agents.connected.contains(.codex) { Text("Codex asks you to approve new hooks. Type /hooks in Codex and trust the ones from Browline.").font(.caption).foregroundStyle(.secondary) }
+                if agents.connected.contains(.codex), !agents.heardFromCodex {
+                    Label("Nothing from Codex yet. It ignores new hooks until you approve them: start codex in Terminal. It may ask about the folder first; the hooks question comes after, where you choose “Trust all and continue”. Then send Codex a message.", systemImage: "exclamationmark.circle")
+                        .font(.caption).foregroundStyle(.orange)
+                }
                 if let p = agents.problem { Text(p).font(.caption).foregroundStyle(.red) }
                 Toggle("Tell me when an agent finishes or needs me", isOn: $prefs.agentAlerts)
                 Text("Adds hooks to \(AgentSession.Agent.allCases.filter(AgentService.isInstalled).map { AgentService.hookFile($0).path(percentEncoded: false).replacing(URL.homeDirectory.path(percentEncoded: false), with: "~/") }.joined(separator: " and ")), and keeps a backup beside it. Browline stores the project folder's name and the status, never prompts or code.")

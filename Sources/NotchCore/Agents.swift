@@ -70,9 +70,11 @@ public enum HookFile {
         var root = try JSONText(try disconnect(text, script: script))
         var hooks: [(String, JSONText)] = []
         if case .object(let existing)? = root["hooks"] { hooks = existing }
+        // Three seconds is the most Codex allows for some events, and plenty: the script takes a twentieth of one.
+        // Codex approves the exact text of a hook, so changing any of this makes people approve it again.
         // Does nothing, quietly, if Browline has been deleted.
         let command = "[ ! -x \"\(script)\" ] || \"\(script)\" \(agent.rawValue)"
-        let entry = JSONText.object([("hooks", .array([.object([("type", .string("command")), ("command", .string(command)), ("timeout", .raw("5"))])]))])
+        let entry = JSONText.object([("hooks", .array([.object([("type", .string("command")), ("command", .string(command)), ("timeout", .raw("3"))])]))])
         for event in events[agent]! {
             if let i = hooks.firstIndex(where: { $0.0 == event }) {
                 guard case .array(let list) = hooks[i].1 else { throw JSONText.Problem() }

@@ -11,7 +11,8 @@ final class Prefs: ObservableObject {
 
     struct Place: Codable, Equatable { var name: String; var latitude: Double; var longitude: Double }
 
-    private let d = profile.flatMap { UserDefaults(suiteName: "com.rishabhraj.browline.\($0)") } ?? .standard
+    static let shared = profile.flatMap { UserDefaults(suiteName: "com.rishabhraj.browline.\($0)") } ?? .standard
+    private let d = shared
 
     @Published var openOnHover: Bool { didSet { d.set(openOnHover, forKey: "openOnHover") } }
     @Published var liveActivities: Bool { didSet { d.set(liveActivities, forKey: "liveActivities") } }
